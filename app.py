@@ -3,40 +3,75 @@ from ultralytics import YOLO
 import numpy as np
 from PIL import Image
 
-st.set_page_config(page_title="SchoolFlow", layout="wide")
-st.title("🏫 SchoolFlow: Мониторинг плотности")
-st.write("Загрузите фото или сделайте снимок, чтобы система определила людей.")
+st.set_page_config(
+page_title="SchoolFlow | Мониторинг",
+layout="centered"
+)
+
+st.title("🏫 SchoolFlow — Мониторинг плотности")
+st.write("Загрузите фотографию или сделайте снимок.")
+
+MAX_CAPACITY = 15
 
 @st.cache_resource
 def load_model():
 return YOLO("yolov8n.pt")
 
+try:
 model = load_model()
-MAX_CAPACITY = 15
+except Exception as e:
+st.error(f"Ошибка загрузки модели: {e}")
+st.stop()
 
-option = st.radio("Выберите способ:", ("Загрузить фото", "Сделать снимок"))
+option = st.radio(
+"Выберите способ:",
+("Загрузить фото", "Сделать снимок")
+)
 
-img_file = None
 if option == "Загрузить фото":
-    img_file = st.file_uploader("Выберите картинку", type=["jpg", "jpeg", "png"])
+img_file = st.file_uploader(
+"Выберите изображение",
+type=["jpg", "jpeg", "png"]
+)
 else:
-    img_file = st.camera_input("Сделайте снимок")
+img_file = st.camera_input("Сделайте снимок")
 
 if img_file is not None:
-    image = Image.open(img_file)
-    img_array = np.array(image)
+try:
+image = Image.open(img_file).convert("RGB")
+img_array = np.array(image)
 
-    results = model(img_array, classes=[0], conf=0.4)
-    annotated_img = results[0].plot()
-    count = len(results[0].boxes)
+with st.spinner("Анализируем изображение..."):
+results = model(
+img_array,
+classes=[0],
+conf=0.4
+)
 
-    st.image(annotated_img, caption="Результат детекции", use_column_width=True)
-    st.success(f"**Найдено человек: {count}**")
+annotated_img = results[0].plot()
+count = len(results[0].boxes)
 
-    density = min((count / MAX_CAPACITY) * 100, 100)
-    if density < 50:
-        st.info(f"Статус: 🟢 Норма (Плотность: {int(density)}%)")
-    elif density < 80:
-        st.warning(f"Статус: 🟡 Средняя загруженность (Плотность: {int(density)}%)")
-    else:
-        st.error(f"Статус: 🔴 Перегрузка! (Плотность: {int(density)}%)")
+st.image(
+annotated_img,
+caption="Результат детекции",
+use_container_width=True
+)
+
+st.success(f"Найдено человек: {count}")
+
+density = min(
+(count / MAX_CAPACITY) * 100,
+100
+)
+
+st.metric("Плотность", f"{density:.0f}%")
+
+if density < 50:
+st.info("🟢 Норма")
+elif density < 80:
+st.warning("🟡 Средняя загруженность")
+else:
+st.error("🔴 Перегрузка!")
+
+except Exception as e:
+st.error(f"Ошибка обработки изображения: {e}")
