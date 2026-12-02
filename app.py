@@ -8,7 +8,7 @@ page_title="SchoolFlow | Мониторинг",
 layout="centered"
 )
 
-st.title("🏫 SchoolFlow — Мониторинг плотности")
+st.title("Мониторинг плотности")
 st.write("Загрузите фотографию или сделайте снимок.")
 
 MAX_CAPACITY = 15
@@ -67,11 +67,11 @@ density = min(
 st.metric("Плотность", f"{density:.0f}%")
 
 if density < 50:
-st.info("🟢 Норма")
+st.info(" Норма")
 elif density < 80:
-st.warning("🟡 Средняя загруженность")
+st.warning("Средняя загруженность")
 else:
-st.error("🔴 Перегрузка!")
+st.error(" Перегрузка")
 
 except Exception as e:
 st.error(f"Ошибка обработки изображения: {e}")
